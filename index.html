@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1f1f23">
+<title>ClipperInfo</title>
+<style>
+  :root {
+    --bg: #1a1a1e;
+    --surface: #26262c;
+    --surface-2: #2f2f37;
+    --border: #3a3a44;
+    --text: #ececf1;
+    --text-dim: #9a9aa8;
+    --accent: #b22222;
+    --accent-text: #fff;
+    --success: #4ade80;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  body {
+    padding: 16px 16px 120px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 8px 0 16px;
+    color: var(--text);
+  }
+  h2 {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    margin: 24px 0 8px;
+  }
+  textarea, input[type="text"], input[type="date"], select {
+    width: 100%;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    font-size: 16px;
+    font-family: inherit;
+    line-height: 1.4;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 120px;
+  }
+  textarea#input { min-height: 200px; }
+  textarea#output {
+    min-height: 240px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  button {
+    background: var(--accent);
+    color: var(--accent-text);
+    border: none;
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    min-height: 48px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button.secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-weight: 500;
+  }
+  button:active { opacity: 0.8; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > button { flex: 0 0 auto; }
+  .row > .grow { flex: 1; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card .id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    user-select: all;
+  }
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+  .field-row { display: flex; gap: 8px; }
+  .field-row > .grow { flex: 1; }
+  .empty-state {
+    color: var(--text-dim);
+    text-align: center;
+    padding: 24px 12px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+  .sticky-copy {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: 688px;
+    margin: 0 auto;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    z-index: 10;
+  }
+  .sticky-copy button {
+    width: 100%;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+  }
+  .sticky-copy.copied button { background: var(--success); color: #0a0a0a; }
+  .summary {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 24px 0 8px;
+  }
+  .header-row h2 { margin: 0; }
+  .small-btn {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    font-size: 13px;
+    min-height: 32px;
+    border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+
+<h1>ClipperInfo</h1>
+
+<h2>1. Paste from MasterClipper</h2>
+<textarea id="input" placeholder="Paste the &quot;Copy for Creator&quot; block here…" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+<div class="row" style="margin-top:8px">
+  <button id="parseBtn">Parse</button>
+  <button id="clearBtn" class="secondary">Clear</button>
+</div>
+
+<div class="header-row">
+  <h2 id="editHeader">2. Edit</h2>
+  <span class="summary" id="entryCount"></span>
+</div>
+<div id="cards">
+  <div class="empty-state">Paste a block above, then tap Parse.</div>
+</div>
+
+<h2>3. Send back</h2>
+<textarea id="output" readonly placeholder="Formatted output will appear here once you parse."></textarea>
+
+<div class="sticky-copy" id="copyWrap" hidden>
+  <button id="copyBtn">Copy to clipboard</button>
+</div>
+
+<script>
+"use strict";
+
+const PERSONAS = [
+  { code: "CoC", name: "Curse Of Curves" },
+  { code: "PoA", name: "Princess Of Addiction" },
+  { code: "Shr", name: "Sheer Addiction" },
+  { code: "N/A", name: "Not Applicable" },
+];
+const PERSONA_CODES = PERSONAS.map(p => p.code);
+
+const HEADER_RE = /^(\d{4}-\d{2}-\d{2}-\d{5}) - (.+) \[([^\]]+)\]\s*$/;
+const PREAMBLE = "Please confirm/provide the following:";
+
+let entries = [];
+
+function parse(text) {
+  let t = text.replace(/\r\n/g, "\n").trim();
+  if (t.startsWith(PREAMBLE)) {
+    t = t.slice(PREAMBLE.length).replace(/^\s*\n+/, "");
+  }
+  const blocks = t.split(/\n\s*\n+/);
+  const results = [];
+  for (const block of blocks) {
+    const lines = block.split("\n").map(l => l.trimEnd()).filter(l => l.length > 0);
+    if (lines.length === 0) continue;
+    const headerMatch = lines[0].match(HEADER_RE);
+    if (!headerMatch) {
+      console.warn("Skipping block (no header):", lines[0]);
+      continue;
+    }
+    const entry = {
+      id: headerMatch[1],
+      title: headerMatch[2].trim(),
+      persona: headerMatch[3].trim(),
+      description: "",
+      categories: [],
+      goLiveDate: "",
+    };
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i];
+      let m;
+      if ((m = line.match(/^Description:\s*(.*)$/))) {
+        const v = m[1].trim();
+        entry.description = (v === "Blank") ? "" : v;
+      } else if ((m = line.match(/^Categories:\s*(.*)$/))) {
+        const v = m[1].trim();
+        if (v === "None Defined" || v === "") {
+          entry.categories = [];
+        } else {
+          entry.categories = v.split(",").map(s => s.trim()).filter(Boolean);
+        }
+      } else if ((m = line.match(/^Go-live date:\s*(.*)$/))) {
+        const v = m[1].trim();
+        entry.goLiveDate = (v === "Not set" || v === "") ? "" : v;
+      }
+    }
+    results.push(entry);
+  }
+  return results;
+}
+
+function serialize(entries) {
+  return entries.map(e => {
+    const title = e.title || "Untitled";
+    const desc = e.description.trim() || "Blank";
+    const cats = e.categories.length
+      ? e.categories.map(c => c.trim().toUpperCase()).filter(Boolean).join(", ")
+      : "None Defined";
+    const date = e.goLiveDate || "Not set";
+    return `${e.id} - ${title} [${e.persona}]\nDescription: ${desc}\nCategories: ${cats}\nGo-live date: ${date}`;
+  }).join("\n\n");
+}
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+    else if (v === true) node.setAttribute(k, "");
+    else if (v === false || v == null) {/* skip */}
+    else node.setAttribute(k, v);
+  }
+  for (const child of children) {
+    if (child == null) continue;
+    node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+function renderCard(entry, idx) {
+  const onChange = () => { regenerateOutput(); };
+
+  const idEl = el("div", { class: "id", text: entry.id });
+
+  const titleInput = el("input", {
+    type: "text", value: entry.title,
+    autocorrect: "off", autocapitalize: "off", spellcheck: "false",
+    oninput: e => { entry.title = e.target.value; onChange(); },
+  });
+
+  const personaSelect = el("select", {
+    onchange: e => { entry.persona = e.target.value; onChange(); },
+  }, PERSONAS.map(p => {
+    const opt = el("option", { value: p.code, text: `${p.code} — ${p.name}` });
+    if (p.code === entry.persona) opt.setAttribute("selected", "");
+    return opt;
+  }));
+  if (!PERSONA_CODES.includes(entry.persona)) {
+    const opt = el("option", { value: entry.persona, text: `${entry.persona} (unknown)`, selected: true });
+    personaSelect.prepend(opt);
+  }
+
+  const descArea = el("textarea", {
+    rows: "3", placeholder: "Blank",
+    oninput: e => { entry.description = e.target.value; onChange(); },
+  });
+  descArea.value = entry.description;
+
+  const catsInput = el("input", {
+    type: "text", placeholder: "None Defined",
+    value: entry.categories.join(", "),
+    autocorrect: "off", spellcheck: "false",
+    oninput: e => {
+      const raw = e.target.value;
+      entry.categories = raw.split(",").map(s => s.trim()).filter(Boolean);
+      onChange();
+    },
+  });
+
+  const dateInput = el("input", {
+    type: "date", value: entry.goLiveDate,
+    onchange: e => { entry.goLiveDate = e.target.value; onChange(); },
+  });
+  const clearDate = el("button", {
+    class: "small-btn", type: "button", text: "Clear",
+    onclick: () => { entry.goLiveDate = ""; dateInput.value = ""; onChange(); },
+  });
+
+  return el("div", { class: "card" }, [
+    idEl,
+    el("div", { class: "field" }, [
+      el("label", { text: "Title" }),
+      titleInput,
+    ]),
+    el("div", { class: "field" }, [
+      el("label", { text: "Persona" }),
+      personaSelect,
+    ]),
+    el("div", { class: "field" }, [
+      el("label", { text: "Description" }),
+      descArea,
+    ]),
+    el("div", { class: "field" }, [
+      el("label", { text: "Categories (comma-separated, will be UPPERCASED)" }),
+      catsInput,
+    ]),
+    el("div", { class: "field" }, [
+      el("label", { text: "Go-live date" }),
+      el("div", { class: "field-row" }, [
+        el("div", { class: "grow" }, [dateInput]),
+        clearDate,
+      ]),
+    ]),
+  ]);
+}
+
+function renderCards() {
+  const container = document.getElementById("cards");
+  container.innerHTML = "";
+  if (entries.length === 0) {
+    container.appendChild(el("div", { class: "empty-state", text: "No entries parsed yet." }));
+    document.getElementById("entryCount").textContent = "";
+    document.getElementById("copyWrap").hidden = true;
+    return;
+  }
+  entries.forEach((entry, idx) => container.appendChild(renderCard(entry, idx)));
+  document.getElementById("entryCount").textContent = `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`;
+  document.getElementById("copyWrap").hidden = false;
+}
+
+let regenTimer = null;
+function regenerateOutput() {
+  if (regenTimer) clearTimeout(regenTimer);
+  regenTimer = setTimeout(() => {
+    document.getElementById("output").value = serialize(entries);
+  }, 120);
+}
+
+function doParse() {
+  const text = document.getElementById("input").value;
+  entries = parse(text);
+  renderCards();
+  document.getElementById("output").value = serialize(entries);
+}
+
+function doClear() {
+  document.getElementById("input").value = "";
+  entries = [];
+  renderCards();
+  document.getElementById("output").value = "";
+}
+
+async function doCopy() {
+  const text = document.getElementById("output").value;
+  if (!text) return;
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (e) {
+    const ta = document.getElementById("output");
+    ta.removeAttribute("readonly");
+    ta.focus();
+    ta.select();
+    try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+    ta.setAttribute("readonly", "");
+    ta.blur();
+  }
+  if (ok) {
+    const wrap = document.getElementById("copyWrap");
+    const btn = document.getElementById("copyBtn");
+    const orig = btn.textContent;
+    wrap.classList.add("copied");
+    btn.textContent = "Copied ✓";
+    setTimeout(() => {
+      wrap.classList.remove("copied");
+      btn.textContent = orig;
+    }, 1400);
+  }
+}
+
+document.getElementById("parseBtn").addEventListener("click", doParse);
+document.getElementById("clearBtn").addEventListener("click", doClear);
+document.getElementById("copyBtn").addEventListener("click", doCopy);
+document.getElementById("input").addEventListener("paste", e => {
+  setTimeout(doParse, 0);
+});
+</script>
+
+</body>
+</html>
